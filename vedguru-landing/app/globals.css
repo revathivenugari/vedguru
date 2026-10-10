@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+/* ── Brand Design Tokens ─────────────────────────────────────────── */
+:root {
+  --saffron:      #E8640C;
+  --saffron-light:#F5923E;
+  --saffron-pale: #FDF0E6;
+  --maroon:       #7B1D1D;
+  --maroon-light: #9B2C2C;
+  --gold:         #C9941A;
+  --gold-light:   #E5B93C;
+  --gold-pale:    #FBF3DC;
+  --cream:        #FDFAF4;
+  --ivory:        #F9F4E8;
+  --warm-white:   #FFFCF5;
+  --text-dark:    #1A0F0F;
+  --text-mid:     #4A3728;
+  --text-muted:   #7A6050;
+  --border-gold:  rgba(201, 148, 26, 0.3);
+  --shadow-warm:  0 4px 24px rgba(232, 100, 12, 0.10);
+  --shadow-card:  0 2px 16px rgba(74, 55, 40, 0.10);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body:    "Poppins", system-ui, sans-serif;
+}
+
+/* ── Base ─────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--warm-white);
+  color: var(--text-dark);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+/* ── Typography helpers ───────────────────────────────────────────── */
+.font-display { font-family: var(--font-display); }
+.font-body    { font-family: var(--font-body); }
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  color: var(--maroon);
+}
+
+/* ── Mandala texture ──────────────────────────────────────────────── */
+.mandala-bg {
+  position: relative;
+}
+.mandala-bg::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Ccircle cx='100' cy='100' r='90' fill='none' stroke='%23C9941A' stroke-width='0.4' stroke-dasharray='4 6' opacity='0.18'/%3E%3Ccircle cx='100' cy='100' r='70' fill='none' stroke='%23C9941A' stroke-width='0.4' stroke-dasharray='2 8' opacity='0.15'/%3E%3Ccircle cx='100' cy='100' r='50' fill='none' stroke='%23E8640C' stroke-width='0.4' opacity='0.12'/%3E%3Ccircle cx='100' cy='100' r='30' fill='none' stroke='%23C9941A' stroke-width='0.4' opacity='0.1'/%3E%3Cpath d='M100 10 L110 90 L190 100 L110 110 L100 190 L90 110 L10 100 L90 90 Z' fill='none' stroke='%23C9941A' stroke-width='0.5' opacity='0.12'/%3E%3Cpath d='M100 30 L107 93 L170 100 L107 107 L100 170 L93 107 L30 100 L93 93 Z' fill='none' stroke='%23E8640C' stroke-width='0.4' opacity='0.10'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+  background-repeat: repeat;
+  pointer-events: none;
+  z-index: 0;
+}
+.mandala-bg > * { position: relative; z-index: 1; }
+
+/* ── Gold divider ─────────────────────────────────────────────────── */
+.gold-divider {
+  width: 60px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  margin: 0 auto;
+}
+
+/* ── Buttons ──────────────────────────────────────────────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 28px;
+  background: linear-gradient(135deg, var(--saffron), var(--saffron-light));
+  color: #fff;
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 50px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(232, 100, 12, 0.35);
+  transition: all 0.25s ease;
+  text-decoration: none;
+}
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(232, 100, 12, 0.45);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 28px;
+  background: transparent;
+  color: var(--maroon);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 15px;
+  border-radius: 50px;
+  border: 2px solid var(--maroon);
+  cursor: pointer;
+  transition: all 0.25s ease;
+  text-decoration: none;
+}
+.btn-outline:hover {
+  background: var(--maroon);
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+/* ── Cards ────────────────────────────────────────────────────────── */
+.card {
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-card);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  overflow: hidden;
+}
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 32px rgba(74, 55, 40, 0.15);
+}
+
+/* ── Section tag pill ─────────────────────────────────────────────── */
+.section-tag {
+  display: inline-block;
+  background: var(--gold-pale);
+  color: var(--gold);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 6px 16px;
+  border-radius: 50px;
+  border: 1px solid rgba(201, 148, 26, 0.25);
+}
+
+/* ── Stat badge ───────────────────────────────────────────────────── */
+.stat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-gold);
+  border-radius: 50px;
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-mid);
+  box-shadow: var(--shadow-card);
+}
+.stat-badge strong {
+  color: var(--saffron);
+  font-weight: 700;
+}
+
+/* ── FAQ ──────────────────────────────────────────────────────────── */
+.faq-item {
+  border-bottom: 1px solid var(--border-gold);
+}
+.faq-item:last-child { border-bottom: none; }
+
+/* ── Navbar scroll state ──────────────────────────────────────────── */
+.navbar-scrolled {
+  background: rgba(253, 250, 244, 0.95) !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 16px rgba(74, 55, 40, 0.08);
+}
+
+/* ── Scrollbar ────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--cream); }
+::-webkit-scrollbar-thumb { background: var(--gold); border-radius: 3px; }
+
+/* ── Responsive type scale ────────────────────────────────────────── */
+@media (max-width: 640px) {
+  h1 { font-size: clamp(2rem, 8vw, 3rem); }
+  h2 { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+}
