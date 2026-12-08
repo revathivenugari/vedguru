@@ -23,6 +23,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // Keep public pages renderable before a developer configures Supabase.
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setLoading(false);
+      return;
+    }
     const supabase = getSupabaseBrowserClient();
     let active = true;
     const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
