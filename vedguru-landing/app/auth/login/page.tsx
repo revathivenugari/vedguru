@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import AuthInput from "@/components/ui/AuthInput";
-import { signInWithEmail, getMyProfile } from "@/lib/supabase";
+import { signInWithEmail, signInWithGoogle, getMyProfile } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 
 type LoginForm = { email: string; password: string };
@@ -168,6 +168,15 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          className="w-full mt-4 rounded-xl font-body text-sm font-semibold"
+          style={{ padding: "13px", background: "#fff", color: "var(--text-mid)", border: "1.5px solid var(--border-gold)" }}
+        >
+          Continue with Google (Student)
+        </button>
 
         <p className="font-body text-sm text-center mt-6" style={{ color: "var(--text-muted)" }}>
           Don&apos;t have an account?{" "}
