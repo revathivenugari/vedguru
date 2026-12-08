@@ -31,4 +31,17 @@ using (public.is_admin()) with check (public.is_admin());
 
 -- A normal user may edit only display fields and onboarding status, never role/email/suspension.
 revoke update on public.profiles from authenticated;
-grant update (full_name, avatar_url, onboarding_complete) on public.profiles to authenticated;
+grant update (full_name, avatar_url) on public.profiles to authenticated;
+
+-- Only the authenticated onboarding API can mark a user's setup complete.
+create or replace function public.complete_my_onboarding()
+returns void language plpgsql security definer set search_path = public as $
+begin
+  update public.profiles
+  set onboarding_complete = true
+  where id = auth.uid() and role in ('guru', 'shishya') and is_suspended = false;
+  if not found then raise exception 'Profile not found or unavailable'; end if;
+end;
+$;
+revoke all on function public.complete_my_onboarding() from public, anon;
+grant execute on function public.complete_my_onboarding() to authenticated;
