@@ -114,7 +114,7 @@ export default function GuruOnboardingPage() {
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setSaving(true);
     try {
-      await fetch("/api/onboarding/guru", {
+      const response = await fetch("/api/onboarding/guru", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -125,8 +125,13 @@ export default function GuruOnboardingPage() {
           timeSlots,
         }),
       });
-    } catch { /* continue even if API not yet wired */ }
-    router.push("/dashboard/guru");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to save your profile.");
+      router.replace("/dashboard/guru");
+    } catch (error) {
+      setErrors({ submit: error instanceof Error ? error.message : "Unable to save your profile." });
+      setSaving(false);
+    }
   };
 
   return (
