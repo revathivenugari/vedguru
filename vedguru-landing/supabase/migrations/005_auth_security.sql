@@ -35,7 +35,7 @@ grant update (full_name, avatar_url) on public.profiles to authenticated;
 
 -- Only the authenticated onboarding API can mark a user's setup complete.
 create or replace function public.complete_my_onboarding()
-returns void language plpgsql security definer set search_path = public as $
+returns void language plpgsql security definer set search_path = public as $$
 begin
   update public.profiles
   set onboarding_complete = true
