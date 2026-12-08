@@ -7,7 +7,7 @@ import { motion } from "framer-motion";
 import { ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import AuthInput from "@/components/ui/AuthInput";
-import { mockSendPasswordReset } from "@/lib/mock-auth";
+import { sendPasswordReset } from "@/lib/supabase";
 
 type ForgotForm = { email: string };
 
@@ -19,9 +19,13 @@ export default function ForgotPasswordPage() {
 
   const onSubmit = async ({ email }: ForgotForm) => {
     setServerError("");
-    const { error } = mockSendPasswordReset(email);
-    if (error) { setServerError(error.message); return; }
-    setSent(true);
+    try {
+      const { error } = await sendPasswordReset(email);
+      if (error) throw error;
+      setSent(true);
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Unable to send the reset email.");
+    }
   };
 
   return (
