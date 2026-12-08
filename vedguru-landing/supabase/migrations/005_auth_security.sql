@@ -5,7 +5,7 @@ returns trigger language plpgsql security definer set search_path = public as $$
 declare requested_role text;
 begin
   requested_role := new.raw_user_meta_data->>'role';
-  if requested_role not in ('guru', 'shishya') then requested_role := 'shishya'; end if;
+  if requested_role is null or requested_role not in ('guru', 'shishya') then requested_role := 'shishya'; end if;
   insert into public.profiles (id, email, role, full_name)
   values (new.id, new.email, requested_role, coalesce(new.raw_user_meta_data->>'full_name', ''))
   on conflict (id) do nothing;
