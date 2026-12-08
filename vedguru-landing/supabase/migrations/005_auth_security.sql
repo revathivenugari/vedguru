@@ -42,6 +42,6 @@ begin
   where id = auth.uid() and role in ('guru', 'shishya') and is_suspended = false;
   if not found then raise exception 'Profile not found or unavailable'; end if;
 end;
-$;
+$$;
 revoke all on function public.complete_my_onboarding() from public, anon;
 grant execute on function public.complete_my_onboarding() to authenticated;
