@@ -73,18 +73,6 @@ export default function LoginPage() {
           </p>
         </div>
 
-        {/* Test account hint */}
-        <div
-          className="rounded-xl p-4 mb-6 text-sm font-body"
-          style={{ background: "var(--gold-pale)", border: "1px solid var(--border-gold)" }}
-        >
-          <p className="font-semibold mb-2" style={{ color: "var(--gold)" }}>🧪 Test Accounts</p>
-          <div className="flex flex-col gap-1" style={{ color: "var(--text-mid)" }}>
-            <p>🧘 <strong>Guru:</strong> guru@vedguru.test / Guru@1234</p>
-            <p>📖 <strong>Student:</strong> shishya@vedguru.test / Shishya@1234</p>
-          </div>
-        </div>
-
         {/* Form */}
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="flex flex-col gap-5">
           <AuthInput
