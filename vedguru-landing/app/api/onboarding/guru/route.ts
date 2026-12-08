@@ -26,8 +26,10 @@ export async function POST(request: Request) {
       languages: strings(body.languages, 15), available_days: strings(body.availability, 7), time_slots: strings(body.timeSlots, 50),
     }, { onConflict: "user_id" });
     if (error) throw error;
-    const { error: profileError } = await supabase.from("profiles").update({ full_name: displayName, onboarding_complete: true }).eq("id", user.id);
+    const { error: profileError } = await supabase.from("profiles").update({ full_name: displayName }).eq("id", user.id);
     if (profileError) throw profileError;
+    const { error: completionError } = await supabase.rpc("complete_my_onboarding");
+    if (completionError) throw completionError;
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("[guru onboarding]", error);
