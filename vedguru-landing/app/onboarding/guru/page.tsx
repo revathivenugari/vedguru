@@ -371,6 +371,8 @@ export default function GuruOnboardingPage() {
           </motion.div>
         </AnimatePresence>
 
+        {errors.submit && <p role="alert" className="font-body text-sm mt-4" style={{ color: "#DC2626" }}>{errors.submit}</p>}
+
         {/* Nav buttons */}
         <div className="flex items-center justify-between mt-8">
           {step > 0 ? (
