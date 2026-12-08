@@ -90,13 +90,18 @@ export default function ShishyaOnboardingPage() {
     if (Object.keys(errs).length) { setErrors(errs); return; }
     setSaving(true);
     try {
-      await fetch("/api/onboarding/shishya", {
+      const response = await fetch("/api/onboarding/shishya", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, age: age ? parseInt(age) : null, location, language, goals, level, guruPreference: pref }),
       });
-    } catch { /* continue even if API not yet wired */ }
-    router.push("/dashboard/shishya");
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error ?? "Unable to save your profile.");
+      router.replace("/dashboard/shishya");
+    } catch (error) {
+      setErrors({ submit: error instanceof Error ? error.message : "Unable to save your profile." });
+      setSaving(false);
+    }
   };
 
   return (
