@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import AuthInput from "@/components/ui/AuthInput";
-import { mockSignIn } from "@/lib/mock-auth";
+import { signInWithEmail, getMyProfile } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 
 type LoginForm = { email: string; password: string };
@@ -30,16 +30,21 @@ export default function LoginPage() {
 
   const onSubmit = async ({ email, password }: LoginForm) => {
     setServerError("");
-    // Small delay to feel realistic
-    await new Promise((r) => setTimeout(r, 600));
-    const { user, error } = mockSignIn(email, password);
-    if (error || !user) {
-      setServerError(error ?? "Sign in failed.");
-      return;
+    try {
+      const { error } = await signInWithEmail(email, password);
+      if (error) throw error;
+      await refreshProfile();
+      const profile = await getMyProfile();
+      if (!profile || (profile.role !== "guru" && profile.role !== "shishya")) {
+        setServerError("Your account profile is not ready. Please contact support.");
+        return;
+      }
+      const fallback = profile.onboarding_complete ? "/dashboard/" + profile.role : "/onboarding/" + profile.role;
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+      router.replace(safeNext);
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
     }
-    refreshProfile();
-    const dest = next ?? (user.role === "guru" ? "/dashboard/guru" : "/dashboard/shishya");
-    router.push(dest);
   };
 
   return (
