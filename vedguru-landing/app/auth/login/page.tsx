@@ -8,7 +8,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import AuthInput from "@/components/ui/AuthInput";
-import { mockSignIn } from "@/lib/mock-auth";
+import { signInWithEmail, signInWithGoogle, getMyProfile } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 
 type LoginForm = { email: string; password: string };
@@ -30,16 +30,21 @@ export default function LoginPage() {
 
   const onSubmit = async ({ email, password }: LoginForm) => {
     setServerError("");
-    // Small delay to feel realistic
-    await new Promise((r) => setTimeout(r, 600));
-    const { user, error } = mockSignIn(email, password);
-    if (error || !user) {
-      setServerError(error ?? "Sign in failed.");
-      return;
+    try {
+      const { error } = await signInWithEmail(email, password);
+      if (error) throw error;
+      await refreshProfile();
+      const profile = await getMyProfile();
+      if (!profile || (profile.role !== "guru" && profile.role !== "shishya")) {
+        setServerError("Your account profile is not ready. Please contact support.");
+        return;
+      }
+      const fallback = profile.onboarding_complete ? "/dashboard/" + profile.role : "/onboarding/" + profile.role;
+      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+      router.replace(safeNext);
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Unable to sign in. Please try again.");
     }
-    refreshProfile();
-    const dest = next ?? (user.role === "guru" ? "/dashboard/guru" : "/dashboard/shishya");
-    router.push(dest);
   };
 
   return (
@@ -66,18 +71,6 @@ export default function LoginPage() {
               Create an account
             </Link>
           </p>
-        </div>
-
-        {/* Test account hint */}
-        <div
-          className="rounded-xl p-4 mb-6 text-sm font-body"
-          style={{ background: "var(--gold-pale)", border: "1px solid var(--border-gold)" }}
-        >
-          <p className="font-semibold mb-2" style={{ color: "var(--gold)" }}>🧪 Test Accounts</p>
-          <div className="flex flex-col gap-1" style={{ color: "var(--text-mid)" }}>
-            <p>🧘 <strong>Guru:</strong> guru@vedguru.test / Guru@1234</p>
-            <p>📖 <strong>Student:</strong> shishya@vedguru.test / Shishya@1234</p>
-          </div>
         </div>
 
         {/* Form */}
@@ -163,6 +156,15 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          className="w-full mt-4 rounded-xl font-body text-sm font-semibold"
+          style={{ padding: "13px", background: "#fff", color: "var(--text-mid)", border: "1.5px solid var(--border-gold)" }}
+        >
+          Continue with Google (Student)
+        </button>
 
         <p className="font-body text-sm text-center mt-6" style={{ color: "var(--text-muted)" }}>
           Don&apos;t have an account?{" "}

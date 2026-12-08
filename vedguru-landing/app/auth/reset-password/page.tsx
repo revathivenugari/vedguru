@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
-import { mockUpdatePassword } from "@/lib/mock-auth";
+import { updatePassword } from "@/lib/supabase";
 
 type ResetForm = { password: string; confirmPassword: string };
 
@@ -21,9 +21,13 @@ export default function ResetPasswordPage() {
 
   const onSubmit = async ({ password }: ResetForm) => {
     setServerError("");
-    const { error } = mockUpdatePassword(password);
-    if (error) { setServerError(error.message); return; }
-    router.push("/auth/login?reset=success");
+    try {
+      const { error } = await updatePassword(password);
+      if (error) throw error;
+      router.replace("/auth/login?reset=success");
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Unable to update password.");
+    }
   };
 
   return (
