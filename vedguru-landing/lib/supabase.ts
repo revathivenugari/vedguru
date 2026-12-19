@@ -34,7 +34,7 @@ export async function signUpWithEmail(email: string, password: string, role: Use
     options: { data: { role, full_name: fullName.trim() }, emailRedirectTo: `${getBaseUrl()}/auth/callback?next=${encodeURIComponent(role === "guru" ? "/onboarding/guru" : "/onboarding/shishya")}` },
   });
 }
-export async function signInWithGoogle(role?: UserRole) {
+export async function resendSignupConfirmation(email: string) {\n  return getSupabaseBrowserClient().auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${getBaseUrl()}/auth/callback?next=/onboarding/shishya` } });\n}\nexport async function signInWithGoogle(role?: UserRole) {
   return getSupabaseBrowserClient().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${getBaseUrl()}/auth/callback`, queryParams: role ? { role } : undefined },
