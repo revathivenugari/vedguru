@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -9,7 +9,7 @@ import {
   LogOut, Bell, ChevronRight, LayoutDashboard,
   GraduationCap, FileText, Rss,
 } from "lucide-react";
-import { signOut } from "@/lib/supabase";
+import { signOut, getMyProfile } from "@/lib/supabase";
 import { ENROLLED_COURSE, SESSION_NOTES, MESSAGE_THREADS } from "./data";
 import MyCourseTab  from "./components/MyCourseTab";
 import NotesTab     from "./components/NotesTab";
@@ -63,6 +63,24 @@ export default function ShishyaDashboard() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<Tab>("dashboard");
   const [tabDir, setTabDir]       = useState(1);
+  const [applicationStatus, setApplicationStatus] = useState<string>("loading");
+  const [reviewNote, setReviewNote] = useState<string | null>(null);
+  const [studentName, setStudentName] = useState("Student");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/onboarding/shishya", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Unable to load application status.");
+        if (active) {
+          setApplicationStatus(result.applicationStatus || "not_submitted");
+          setReviewNote(result.reviewNote || null);
+        }
+      })
+      .catch(() => { if (active) setApplicationStatus("not_submitted"); });
+    return () => { active = false; };
+  }, []);
 
   // Unread counts
   const unreadMessages = MESSAGE_THREADS.reduce((a, t) => a + t.unread, 0);
@@ -74,6 +92,44 @@ export default function ShishyaDashboard() {
   };
 
   const handleSignOut = async () => { await signOut(); router.replace("/"); };
+
+  // Students can explore the platform, but learning tabs stay hidden until admin approval.
+  if (applicationStatus !== "approved") {
+    const rejected = applicationStatus === "rejected";
+    const notSubmitted = applicationStatus === "not_submitted";
+    return (
+      <div className="min-h-screen flex items-center justify-center px-5" style={{ background: "var(--warm-white)" }}>
+        <div className="w-full max-w-xl rounded-2xl border bg-white p-8 text-center shadow-sm" style={{ borderColor: "var(--border-gold)" }}>
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full" style={{ background: "var(--gold-pale)" }}>
+            <BookOpen size={25} style={{ color: "var(--saffron)" }} />
+          </div>
+          <p className="section-tag">Welcome to VedGuru</p>
+          <h1 className="mt-3 font-display text-2xl" style={{ color: "var(--maroon)" }}>
+            {applicationStatus === "loading" ? "Checking your application…" : rejected ? "Application needs attention" : notSubmitted ? "Complete your Shishya application" : "Your application is under review"}
+          </h1>
+          <p className="mt-3 text-sm leading-6" style={{ color: "var(--text-muted)" }}>
+            {applicationStatus === "loading"
+              ? "Please wait while we check your registration status."
+              : rejected
+                ? "Our team could not approve your application yet. Please contact VedGuru support for the next steps."
+                : notSubmitted
+                  ? "Please submit your Vedic background and parent details. You can explore VedGuru while our team reviews your application."
+                  : "Thank you for submitting your details. Our team will verify your information and reach out to you. Course access will be enabled after approval."}
+          </p>
+          {reviewNote && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-left text-sm text-stone-700">Admin note: {reviewNote}</p>}
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {notSubmitted || applicationStatus === "pending" ? (
+              <Link href="/onboarding/shishya" className="btn-primary" style={{ padding: "11px 20px" }}>
+                {notSubmitted ? "Complete application" : "View / update application"}
+              </Link>
+            ) : null}
+            <Link href="/" className="btn-outline" style={{ padding: "11px 20px" }}>Explore VedGuru</Link>
+            <button onClick={handleSignOut} className="btn-outline" style={{ padding: "11px 20px" }}>Sign out</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen" style={{ background: "var(--warm-white)" }}>
@@ -182,7 +238,7 @@ export default function ShishyaDashboard() {
                 <div>
                   <span className="section-tag">📖 Student Dashboard</span>
                   <h1 className="font-display mt-3 mb-1" style={{ fontSize: "2rem", color: "var(--maroon)" }}>
-                    Namaste, Arjun 🙏
+                    Namaste, {studentName.split(" ")[0]} 🙏
                   </h1>
                   <p className="font-body text-base" style={{ color: "var(--text-muted)" }}>
                     You have {upcomingSessions.length} sessions coming up this week.

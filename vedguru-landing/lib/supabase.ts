@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "./supabase-browser";
 
-export type UserRole = "guru" | "shishya";
+export type UserRole = "guru" | "shishya" | "admin";
 export type Profile = { id: string; email: string; role: UserRole; full_name: string | null; avatar_url: string | null; onboarding_complete: boolean; created_at: string };
 export type GuruProfile = { id: string; user_id: string; display_name: string; location: string; languages: string[]; specializations: string[]; years_experience: number; lineage: string; credentials: string; bio: string; hourly_rate: number; availability: Record<string, string[]>; is_verified: boolean; is_active: boolean; created_at: string };
 export type ShishyaProfile = { id: string; user_id: string; display_name: string; age: number | null; location: string; language_preference: string; learning_goals: string[]; skill_level: "beginner" | "some_exposure" | "practiced"; guru_preference: string; created_at: string };
@@ -34,7 +34,7 @@ export async function signUpWithEmail(email: string, password: string, role: Use
     options: { data: { role, full_name: fullName.trim() }, emailRedirectTo: `${getBaseUrl()}/auth/callback?next=${encodeURIComponent(role === "guru" ? "/onboarding/guru" : "/onboarding/shishya")}` },
   });
 }
-export async function signInWithGoogle(role?: UserRole) {
+export async function resendSignupConfirmation(email: string) {\n  return getSupabaseBrowserClient().auth.resend({ type: "signup", email: email.trim(), options: { emailRedirectTo: `${getBaseUrl()}/auth/callback?next=/onboarding/shishya` } });\n}\nexport async function signInWithGoogle(role?: UserRole) {
   return getSupabaseBrowserClient().auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo: `${getBaseUrl()}/auth/callback`, queryParams: role ? { role } : undefined },

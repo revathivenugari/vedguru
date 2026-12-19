@@ -35,7 +35,7 @@ export default function LoginPage() {
       if (error) throw error;
       await refreshProfile();
       const profile = await getMyProfile();
-      if (!profile || (profile.role !== "guru" && profile.role !== "shishya")) {
+      if (!profile || (profile.role !== "guru" && profile.role !== "shishya" && profile.role !== "admin")) {
         setServerError("Your account profile is not ready. Please contact support.");
         return;
       }
