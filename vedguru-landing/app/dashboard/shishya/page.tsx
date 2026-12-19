@@ -9,7 +9,7 @@ import {
   LogOut, Bell, ChevronRight, LayoutDashboard,
   GraduationCap, FileText, Rss,
 } from "lucide-react";
-import { signOut } from "@/lib/supabase";
+import { signOut, getMyProfile } from "@/lib/supabase";
 import { ENROLLED_COURSE, SESSION_NOTES, MESSAGE_THREADS } from "./data";
 import MyCourseTab  from "./components/MyCourseTab";
 import NotesTab     from "./components/NotesTab";
@@ -65,6 +65,7 @@ export default function ShishyaDashboard() {
   const [tabDir, setTabDir]       = useState(1);
   const [applicationStatus, setApplicationStatus] = useState<string>("loading");
   const [reviewNote, setReviewNote] = useState<string | null>(null);
+  const [studentName, setStudentName] = useState("Student");
 
   useEffect(() => {
     let active = true;
@@ -237,7 +238,7 @@ export default function ShishyaDashboard() {
                 <div>
                   <span className="section-tag">📖 Student Dashboard</span>
                   <h1 className="font-display mt-3 mb-1" style={{ fontSize: "2rem", color: "var(--maroon)" }}>
-                    Namaste, Arjun 🙏
+                    Namaste, {studentName.split(" ")[0]} 🙏
                   </h1>
                   <p className="font-body text-base" style={{ color: "var(--text-muted)" }}>
                     You have {upcomingSessions.length} sessions coming up this week.
