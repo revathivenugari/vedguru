@@ -2,282 +2,162 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, Loader2 } from "lucide-react";
+import { Loader2, ArrowRight, UploadCloud } from "lucide-react";
 import OnboardingLayout from "@/components/OnboardingLayout";
-import AuthInput from "@/components/ui/AuthInput";
 
-const STEPS = [
-  { label: "Personal Info" },
-  { label: "Learning Goal" },
-  { label: "Skill Level" },
-  { label: "Preferences" },
-];
+const STEPS = [{ label: "Shishya Application" }];
 
-const GOALS = [
-  { id: "sandhyavandanam", icon: "🌅", title: "Sandhyavandanam", desc: "Morning, noon & evening ritual" },
-  { id: "sanskrit",        icon: "🔤", title: "Sanskrit",         desc: "Pronunciation & grammar basics" },
-  { id: "daily_rituals",   icon: "🪔", title: "Daily Rituals",    desc: "Home puja & nityakarma" },
-  { id: "mantras",         icon: "🎵", title: "Mantra Chanting",  desc: "Gayatri, Rudram, Vishnu Sahasranama" },
-  { id: "scriptures",      icon: "📜", title: "Vedic Scriptures", desc: "Understanding Upanishads & Sutras" },
-  { id: "general",         icon: "🙏", title: "General Vedic",    desc: "Overall Vedic lifestyle & values" },
-];
-
-const LEVELS = [
-  { id: "beginner",      icon: "🌱", title: "Complete Beginner",   desc: "I have never done this before" },
-  { id: "some_exposure", icon: "🌿", title: "Some Exposure",       desc: "I know the basics but need guidance" },
-  { id: "practiced",     icon: "🌳", title: "Practiced",           desc: "I do this but want to improve" },
-];
-
-const LANGUAGES = ["Tamil", "Telugu", "Kannada", "Sanskrit", "Hindi", "English", "Malayalam", "Marathi"];
-
-const PREFS = [
-  { id: "any",        icon: "🔀", title: "Any Available Guru",    desc: "Match me with the best available" },
-  { id: "senior",     icon: "🧓", title: "Senior Guru (15+ yrs)", desc: "Highly experienced, traditional" },
-  { id: "modern",     icon: "💻", title: "Tech-Comfortable Guru", desc: "Good with online tools & flexible timing" },
-  { id: "same_region",icon: "🗺️", title: "Same Region / Dialect", desc: "Shares my regional tradition" },
-];
-
-const slide = {
-  enter: { opacity: 0, x: 40 },
-  center: { opacity: 1, x: 0 },
-  exit:   { opacity: 0, x: -40 },
-};
+const inputClass = "w-full rounded-xl border px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-amber-300";
+const labelClass = "mb-1.5 block text-sm font-semibold text-stone-700";
 
 export default function ShishyaOnboardingPage() {
   const router = useRouter();
-  const [step, setStep]       = useState(0);
-  const [saving, setSaving]   = useState(false);
-  const [direction, setDir]   = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [upanayanam, setUpanayanam] = useState("yes");
+  const [proof, setProof] = useState<File | null>(null);
 
-  // Form data
-  const [name, setName]         = useState("");
-  const [age, setAge]           = useState("");
-  const [location, setLocation] = useState("");
-  const [language, setLanguage] = useState("Tamil");
-  const [goals, setGoals]       = useState<string[]>([]);
-  const [level, setLevel]       = useState("");
-  const [pref, setPref]         = useState("");
-  const [errors, setErrors]     = useState<Record<string, string>>({});
-
-  const go = (dir: 1 | -1) => {
-    if (dir === 1) {
-      const errs = validate();
-      if (Object.keys(errs).length) { setErrors(errs); return; }
-    }
-    setErrors({});
-    setDir(dir);
-    setStep((s) => s + dir);
-  };
-
-  const validate = (): Record<string, string> => {
-    const e: Record<string, string> = {};
-    if (step === 0) {
-      if (!name.trim())     e.name     = "Name is required";
-      if (!location.trim()) e.location = "Location is required";
-    }
-    if (step === 1 && goals.length === 0) e.goals = "Pick at least one goal";
-    if (step === 2 && !level)             e.level = "Please select your level";
-    if (step === 3 && !pref)              e.pref  = "Please select a preference";
-    return e;
-  };
-
-  const toggleGoal = (id: string) =>
-    setGoals((g) => g.includes(id) ? g.filter((x) => x !== id) : [...g, id]);
-
-  const handleFinish = async () => {
-    const errs = validate();
-    if (Object.keys(errs).length) { setErrors(errs); return; }
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
     setSaving(true);
+    const form = new FormData(event.currentTarget);
+    form.set("upanayanamConducted", upanayanam);
+    if (proof) form.set("upanayanamProof", proof);
+
     try {
-      const response = await fetch("/api/onboarding/shishya", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, age: age ? parseInt(age) : null, location, language, goals, level, guruPreference: pref }),
-      });
+      const response = await fetch("/api/onboarding/shishya", { method: "POST", body: form });
       const result = await response.json();
-      if (!response.ok) throw new Error(result.error ?? "Unable to save your profile.");
+      if (!response.ok) throw new Error(result.error || "Unable to submit your application.");
       router.replace("/dashboard/shishya");
-    } catch (error) {
-      setErrors({ submit: error instanceof Error ? error.message : "Unable to save your profile." });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to submit your application.");
       setSaving(false);
     }
-  };
+  }
 
   return (
-    <OnboardingLayout steps={STEPS} currentStep={step} role="shishya">
-      <div className="max-w-xl">
-        <AnimatePresence mode="wait" custom={direction}>
-          <motion.div
-            key={step}
-            custom={direction}
-            variants={slide}
-            initial="enter"
-            animate="center"
-            exit="exit"
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {/* ── Step 0: Personal Info ── */}
-            {step === 0 && (
-              <StepCard
-                tag="Step 1 of 4"
-                title="Tell us about yourself"
-                subtitle="This helps us personalise your learning experience."
-              >
-                <div className="flex flex-col gap-4">
-                  <AuthInput label="Full Name" type="text" placeholder="Your name"
-                    value={name} onChange={(e) => setName(e.target.value)} error={errors.name} />
-                  <AuthInput label="Age (optional)" type="number" placeholder="e.g. 25"
-                    value={age} onChange={(e) => setAge(e.target.value)} />
-                  <AuthInput label="City / Location" type="text" placeholder="e.g. Bengaluru"
-                    value={location} onChange={(e) => setLocation(e.target.value)} error={errors.location} />
-                  <div className="flex flex-col gap-1.5">
-                    <label className="font-body text-sm font-semibold" style={{ color: "var(--text-mid)" }}>
-                      Preferred Language for Sessions
+    <OnboardingLayout steps={STEPS} currentStep={0} role="shishya">
+      <div className="mx-auto max-w-2xl">
+        <span className="section-tag">Shishya registration</span>
+        <h1 className="mt-4 font-display text-3xl text-[var(--maroon)]">Student application</h1>
+        <p className="mb-7 mt-2 text-sm text-stone-600">
+          Please share these details. Our team will verify your application before enabling course access.
+        </p>
+
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 font-display text-xl text-[var(--maroon)]">Personal details</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Student full name *" name="name" required />
+              <Field label="Age" name="age" type="number" min="1" max="120" />
+              <Field label="City / Location *" name="location" required />
+              <Field label="Student phone number *" name="studentPhone" type="tel" required />
+              <div>
+                <label className={labelClass}>Preferred language</label>
+                <select name="language" className={inputClass} defaultValue="Tamil">
+                  {["Tamil", "Telugu", "Kannada", "Sanskrit", "Hindi", "English", "Malayalam", "Marathi"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 font-display text-xl text-[var(--maroon)]">Vedic background</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Has Upanayanam been conducted? *</label>
+                <select value={upanayanam} onChange={(e) => { setUpanayanam(e.target.value); setProof(null); }} className={inputClass}>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+              <Field label="Gotram *" name="gotram" required placeholder="Enter your Gotram" />
+              <div>
+                <label className={labelClass}>Veda followed *</label>
+                <select name="vedaFollowed" required className={inputClass} defaultValue="">
+                  <option value="" disabled>Select Veda</option>
+                  {["Rigveda", "Yajurveda", "Samaveda", "Atharvaveda", "Not sure"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </div>
+              {upanayanam === "yes" && (
+                <>
+                  <Field label="Upanayanam date *" name="upanayanamDate" type="date" required />
+                  <div>
+                    <label className={labelClass}>Upload Upanayanam proof * (JPG, PNG or PDF; max 5 MB)</label>
+                    <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-amber-300 bg-amber-50 px-4 py-3 text-sm text-stone-700">
+                      <UploadCloud size={20} className="text-amber-700" />
+                      <span className="min-w-0 flex-1 truncate">{proof?.name || "Choose photograph or document"}</span>
+                      <input type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only"
+                        onChange={(e) => setProof(e.target.files?.[0] || null)} />
                     </label>
-                    <div className="flex flex-wrap gap-2">
-                      {LANGUAGES.map((l) => (
-                        <button key={l} type="button" onClick={() => setLanguage(l)}
-                          className="px-3 py-1.5 rounded-full font-body text-sm font-medium transition-all duration-200"
-                          style={{
-                            background: language === l ? "var(--saffron)" : "#fff",
-                            color: language === l ? "#fff" : "var(--text-mid)",
-                            border: `1.5px solid ${language === l ? "var(--saffron)" : "var(--border-gold)"}`,
-                            cursor: "pointer",
-                          }}>
-                          {l}
-                        </button>
-                      ))}
-                    </div>
                   </div>
-                </div>
-              </StepCard>
-            )}
+                </>
+              )}
+            </div>
+          </section>
 
-            {/* ── Step 1: Learning Goal ── */}
-            {step === 1 && (
-              <StepCard tag="Step 2 of 4" title="What do you want to learn?"
-                subtitle="Select all that apply. You can add more later.">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {GOALS.map((g) => {
-                    const active = goals.includes(g.id);
-                    return (
-                      <button key={g.id} type="button" onClick={() => toggleGoal(g.id)}
-                        className="flex items-start gap-3 p-4 rounded-xl text-left transition-all duration-200"
-                        style={{
-                          background: active ? "var(--saffron-pale)" : "#fff",
-                          border: `2px solid ${active ? "var(--saffron)" : "var(--border-gold)"}`,
-                          cursor: "pointer",
-                        }}>
-                        <span className="text-2xl flex-shrink-0">{g.icon}</span>
-                        <div>
-                          <p className="font-body font-semibold text-sm" style={{ color: active ? "var(--saffron)" : "var(--text-dark)" }}>{g.title}</p>
-                          <p className="font-body text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{g.desc}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {errors.goals && <p className="font-body text-xs mt-2" style={{ color: "#DC2626" }}>{errors.goals}</p>}
-              </StepCard>
-            )}
+          <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 font-display text-xl text-[var(--maroon)]">Parent / guardian details</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Parent / guardian name *" name="parentName" required />
+              <div>
+                <label className={labelClass}>Relationship *</label>
+                <select name="parentRelationship" required className={inputClass} defaultValue="">
+                  <option value="" disabled>Select relationship</option>
+                  {["Father", "Mother", "Guardian"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </div>
+              <Field label="Parent / guardian phone *" name="parentPhone" type="tel" required />
+            </div>
+          </section>
 
-            {/* ── Step 2: Skill Level ── */}
-            {step === 2 && (
-              <StepCard tag="Step 3 of 4" title="What's your current level?"
-                subtitle="Be honest — your guru will start from exactly where you are.">
-                <div className="flex flex-col gap-3">
-                  {LEVELS.map((l) => {
-                    const active = level === l.id;
-                    return (
-                      <button key={l.id} type="button" onClick={() => setLevel(l.id)}
-                        className="flex items-center gap-4 p-4 rounded-xl text-left transition-all duration-200"
-                        style={{
-                          background: active ? "var(--saffron-pale)" : "#fff",
-                          border: `2px solid ${active ? "var(--saffron)" : "var(--border-gold)"}`,
-                          cursor: "pointer",
-                        }}>
-                        <span className="text-3xl">{l.icon}</span>
-                        <div>
-                          <p className="font-body font-semibold text-sm" style={{ color: active ? "var(--saffron)" : "var(--text-dark)" }}>{l.title}</p>
-                          <p className="font-body text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{l.desc}</p>
-                        </div>
-                        <div className="ml-auto w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0"
-                          style={{ borderColor: active ? "var(--saffron)" : "var(--border-gold)" }}>
-                          {active && <div className="w-2.5 h-2.5 rounded-full" style={{ background: "var(--saffron)" }} />}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {errors.level && <p className="font-body text-xs mt-2" style={{ color: "#DC2626" }}>{errors.level}</p>}
-              </StepCard>
-            )}
+          <section className="rounded-2xl border border-amber-100 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 font-display text-xl text-[var(--maroon)]">Learning preferences</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={labelClass}>Current learning level</label>
+                <select name="level" className={inputClass} defaultValue="beginner">
+                  <option value="beginner">Beginner</option>
+                  <option value="some_exposure">Some exposure</option>
+                  <option value="practiced">Practiced</option>
+                </select>
+              </div>
+              <div>
+                <label className={labelClass}>Guru preference</label>
+                <select name="guruPreference" className={inputClass} defaultValue="any">
+                  <option value="any">Any available Guru</option>
+                  <option value="senior">Senior Guru</option>
+                  <option value="modern">Tech-comfortable Guru</option>
+                  <option value="same_region">Same region / dialect</option>
+                </select>
+              </div>
+              <Field label="Referral code (optional)" name="referralCode" placeholder="Enter referral code if you have one" />
+            </div>
+            <input type="hidden" name="goals" value="general" />
+          </section>
 
-            {/* ── Step 3: Guru Preference ── */}
-            {step === 3 && (
-              <StepCard tag="Step 4 of 4" title="What kind of guru do you prefer?"
-                subtitle="We'll use this to find the best match for you.">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {PREFS.map((p) => {
-                    const active = pref === p.id;
-                    return (
-                      <button key={p.id} type="button" onClick={() => setPref(p.id)}
-                        className="flex items-start gap-3 p-4 rounded-xl text-left transition-all duration-200"
-                        style={{
-                          background: active ? "var(--saffron-pale)" : "#fff",
-                          border: `2px solid ${active ? "var(--saffron)" : "var(--border-gold)"}`,
-                          cursor: "pointer",
-                        }}>
-                        <span className="text-2xl flex-shrink-0">{p.icon}</span>
-                        <div>
-                          <p className="font-body font-semibold text-sm" style={{ color: active ? "var(--saffron)" : "var(--text-dark)" }}>{p.title}</p>
-                          <p className="font-body text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>{p.desc}</p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-                {errors.pref && <p className="font-body text-xs mt-2" style={{ color: "#DC2626" }}>{errors.pref}</p>}
-              </StepCard>
-            )}
-          </motion.div>
-        </AnimatePresence>
-
-        {errors.submit && <p role="alert" className="font-body text-sm mt-4" style={{ color: "#DC2626" }}>{errors.submit}</p>}
-
-        {/* Nav buttons */}
-        <div className="flex items-center justify-between mt-8">
-          {step > 0 ? (
-            <button onClick={() => go(-1)} className="btn-outline" style={{ padding: "11px 22px" }}>
-              <ArrowLeft size={15} /> Back
-            </button>
-          ) : <div />}
-
-          {step < STEPS.length - 1 ? (
-            <button onClick={() => go(1)} className="btn-primary" style={{ padding: "11px 24px" }}>
-              Continue <ArrowRight size={15} />
-            </button>
-          ) : (
-            <button onClick={handleFinish} disabled={saving} className="btn-primary" style={{ padding: "11px 24px" }}>
-              {saving ? <Loader2 size={16} className="animate-spin" /> : <>Complete Setup <ArrowRight size={15} /></>}
-            </button>
-          )}
-        </div>
+          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+          <div className="rounded-xl bg-amber-50 p-4 text-sm leading-6 text-stone-700">
+            By submitting, you confirm that the information is correct. Your application will remain pending until VedGuru reviews it.
+          </div>
+          <button type="submit" disabled={saving} className="btn-primary w-full justify-center" style={{ padding: "13px 22px" }}>
+            {saving ? <Loader2 size={17} className="animate-spin" /> : <>Submit application <ArrowRight size={16} /></>}
+          </button>
+        </form>
       </div>
     </OnboardingLayout>
   );
 }
 
-function StepCard({ tag, title, subtitle, children }: {
-  tag: string; title: string; subtitle: string; children: React.ReactNode;
+function Field({ label, name, type = "text", required = false, placeholder, min, max }: {
+  label: string; name: string; type?: string; required?: boolean; placeholder?: string; min?: string; max?: string;
 }) {
   return (
-    <div className="mb-8">
-      <span className="section-tag">{tag}</span>
-      <h2 className="font-display mt-4 mb-2" style={{ fontSize: "1.8rem", color: "var(--maroon)" }}>{title}</h2>
-      <p className="font-body text-sm mb-6" style={{ color: "var(--text-muted)" }}>{subtitle}</p>
-      {children}
+    <div>
+      <label htmlFor={name} className={labelClass}>{label}</label>
+      <input id={name} name={name} type={type} required={required} placeholder={placeholder}
+        min={min} max={max} className={inputClass} />
     </div>
   );
 }
