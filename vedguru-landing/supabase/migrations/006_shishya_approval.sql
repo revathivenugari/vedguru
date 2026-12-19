@@ -94,7 +94,7 @@ grant insert (
   parent_phone, referral_code
 ) on public.shishya_profiles to authenticated;
 grant update (
-  display_name, age, location, language_preference,
+  user_id, display_name, age, location, language_preference,
   learning_goals, skill_level, guru_preference, student_phone,
   upanayanam_conducted, upanayanam_date, upanayanam_proof_path,
   gotram, veda_followed, parent_name, parent_relationship,
