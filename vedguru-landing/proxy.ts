@@ -40,21 +40,21 @@ export async function proxy(request: NextRequest) {
   if (user && (path.startsWith("/dashboard/") || path.startsWith("/onboarding/"))) {
     const { data: profile } = await supabase.from("profiles").select("role,is_suspended,onboarding_complete").eq("id", user.id).maybeSingle();
     const role = profile?.role;
-    if (!profile || profile.is_suspended || (role !== "guru" && role !== "shishya")) {
+    if (!profile || profile.is_suspended || (role !== "guru" && role !== "shishya" && role !== "admin")) {
       await supabase.auth.signOut();
       const login = request.nextUrl.clone();
       login.pathname = "/auth/login";
       login.searchParams.set("error", "account_unavailable");
       return NextResponse.redirect(login);
     }
-    const expectedRole = path.includes("/guru") ? "guru" : path.includes("/shishya") ? "shishya" : null;
+    const expectedRole = path.includes("/admin") ? "admin" : path.includes("/guru") ? "guru" : path.includes("/shishya") ? "shishya" : null;
     if (expectedRole && expectedRole !== role) {
       const target = request.nextUrl.clone();
       target.pathname = profile.onboarding_complete ? `/dashboard/${role}` : `/onboarding/${role}`;
       target.search = "";
       return NextResponse.redirect(target);
     }
-    if (path.startsWith("/dashboard/") && !profile.onboarding_complete) {
+    if (path.startsWith("/dashboard/") && role !== "admin" && !profile.onboarding_complete) {
       const target = request.nextUrl.clone();
       target.pathname = `/onboarding/${role}`;
       target.search = "";
