@@ -52,7 +52,7 @@ export default function RegisterPage() {
         await refreshProfile();
         router.replace(role === "guru" ? "/onboarding/guru" : "/onboarding/shishya");
       } else {
-        router.replace("/auth/verify-email");
+        router.replace(`/auth/verify-email?email=${encodeURIComponent(email.trim())}`);
       }
     } catch (error) {
       setServerError(error instanceof Error ? error.message : "Unable to create your account.");
