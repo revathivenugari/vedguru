@@ -9,7 +9,7 @@ import {
   LogOut, Bell, ChevronRight, LayoutDashboard,
   GraduationCap, FileText, Rss,
 } from "lucide-react";
-import { mockSignOut } from "@/lib/mock-auth";
+import { signOut } from "@/lib/supabase";
 import { ENROLLED_COURSE, SESSION_NOTES, MESSAGE_THREADS } from "./data";
 import MyCourseTab  from "./components/MyCourseTab";
 import NotesTab     from "./components/NotesTab";
@@ -73,7 +73,7 @@ export default function ShishyaDashboard() {
     setActiveTab(tab);
   };
 
-  const handleSignOut = () => { mockSignOut(); router.push("/"); };
+  const handleSignOut = async () => { await signOut(); router.replace("/"); };
 
   return (
     <div className="min-h-screen" style={{ background: "var(--warm-white)" }}>

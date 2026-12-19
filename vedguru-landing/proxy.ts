@@ -1,19 +1,66 @@
-import { type NextRequest, NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
-// ---------------------------------------------------------------------------
-// proxy.ts — Next.js 16 request interceptor (replaces middleware.ts)
-//
-// Currently set to PASSTHROUGH for local UI testing.
-// Route protection is handled client-side via useAuth() in each page.
-// Uncomment the full guard logic below when Supabase is connected.
-// ---------------------------------------------------------------------------
+export async function proxy(request: NextRequest) {
+  let response = NextResponse.next({ request });
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const path = request.nextUrl.pathname;
+  const protectedPath = /^\/(dashboard|onboarding)(\/|$)/.test(path);
 
-export async function proxy(_request: NextRequest) {
-  return NextResponse.next();
+  if (!url || !key) {
+    if (protectedPath) {
+      const login = request.nextUrl.clone();
+      login.pathname = "/auth/login";
+      login.searchParams.set("next", path);
+      return NextResponse.redirect(login);
+    }
+    return response;
+  }
+
+  const supabase = createServerClient(url, key, {
+    cookies: {
+      getAll: () => request.cookies.getAll(),
+      setAll(values) {
+        values.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        values.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (protectedPath && !user) {
+    const login = request.nextUrl.clone();
+    login.pathname = "/auth/login";
+    login.searchParams.set("next", path);
+    return NextResponse.redirect(login);
+  }
+
+  if (user && (path.startsWith("/dashboard/") || path.startsWith("/onboarding/"))) {
+    const { data: profile } = await supabase.from("profiles").select("role,is_suspended,onboarding_complete").eq("id", user.id).maybeSingle();
+    const role = profile?.role;
+    if (!profile || profile.is_suspended || (role !== "guru" && role !== "shishya")) {
+      await supabase.auth.signOut();
+      const login = request.nextUrl.clone();
+      login.pathname = "/auth/login";
+      login.searchParams.set("error", "account_unavailable");
+      return NextResponse.redirect(login);
+    }
+    const expectedRole = path.includes("/guru") ? "guru" : path.includes("/shishya") ? "shishya" : null;
+    if (expectedRole && expectedRole !== role) {
+      const target = request.nextUrl.clone();
+      target.pathname = profile.onboarding_complete ? `/dashboard/${role}` : `/onboarding/${role}`;
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
+    if (path.startsWith("/dashboard/") && !profile.onboarding_complete) {
+      const target = request.nextUrl.clone();
+      target.pathname = `/onboarding/${role}`;
+      target.search = "";
+      return NextResponse.redirect(target);
+    }
+  }
+  return response;
 }
-
-export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
-};
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"] };

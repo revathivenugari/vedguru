@@ -8,7 +8,7 @@ import {
   BookOpen, Calendar, Users, IndianRupee, Bell, LogOut,
   Star, ChevronRight, Clock, Plus, LayoutDashboard, GraduationCap,
 } from "lucide-react";
-import { mockSignOut } from "@/lib/mock-auth";
+import { signOut } from "@/lib/supabase";
 import type { Course, Lesson } from "./types";
 import { INITIAL_COURSES, INITIAL_STUDENTS, STATUS_CONFIG } from "./data";
 import CourseCard from "./components/CourseCard";
@@ -59,7 +59,7 @@ export default function GuruDashboard() {
     setActiveTab(tab);
   };
 
-  const handleSignOut = () => { mockSignOut(); router.push("/"); };
+  const handleSignOut = async () => { await signOut(); router.replace("/"); };
 
   const openCreateCourse = () => { setEditingCourse(null); setCourseModalOpen(true); };
   const openEditCourse   = (c: Course) => { setEditingCourse(c); setCourseModalOpen(true); };

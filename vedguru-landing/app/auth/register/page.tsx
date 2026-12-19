@@ -8,7 +8,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, Loader2, ArrowRight } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import AuthInput from "@/components/ui/AuthInput";
-import { mockSignUp, type UserRole } from "@/lib/mock-auth";
+import { signUpWithEmail, type UserRole } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 
 type RegisterForm = {
@@ -45,14 +45,18 @@ export default function RegisterPage() {
 
   const onSubmit = async ({ fullName, email, password }: RegisterForm) => {
     setServerError("");
-    await new Promise((r) => setTimeout(r, 600));
-    const { user, error } = mockSignUp(email, password, role, fullName);
-    if (error || !user) {
-      setServerError(error ?? "Registration failed.");
-      return;
+    try {
+      const { data, error } = await signUpWithEmail(email, password, role, fullName);
+      if (error) throw error;
+      if (data.session) {
+        await refreshProfile();
+        router.replace(role === "guru" ? "/onboarding/guru" : "/onboarding/shishya");
+      } else {
+        router.replace("/auth/verify-email");
+      }
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : "Unable to create your account.");
     }
-    refreshProfile();
-    router.push(role === "guru" ? "/onboarding/guru" : "/onboarding/shishya");
   };
 
   return (

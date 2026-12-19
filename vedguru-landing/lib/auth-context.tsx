@@ -1,88 +1,42 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  type ReactNode,
-} from "react";
-import {
-  getMockSession,
-  mockSignOut,
-  type MockUser,
-  type UserRole,
-} from "./mock-auth";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseBrowserClient } from "./supabase-browser";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-type AuthState = {
-  user: MockUser | null;
-  role: UserRole | null;
-  loading: boolean;
-  refreshProfile: () => void;
-};
+export type UserRole = "guru" | "shishya";
+type AuthState = { user: User | null; role: UserRole | null; loading: boolean; refreshProfile: () => Promise<void> };
+const AuthContext = createContext<AuthState>({ user: null, role: null, loading: true, refreshProfile: async () => {} });
 
-// ---------------------------------------------------------------------------
-// Context
-// ---------------------------------------------------------------------------
-const AuthContext = createContext<AuthState>({
-  user: null,
-  role: null,
-  loading: true,
-  refreshProfile: () => {},
-});
-
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser]     = useState<MockUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
+  const [role, setRole] = useState<UserRole | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshProfile = useCallback(() => {
-    const session = getMockSession();
-    setUser(session);
+  const refreshProfile = useCallback(async () => {
+    const supabase = getSupabaseBrowserClient();
+    const { data: { user: currentUser }, error } = await supabase.auth.getUser();
+    if (error || !currentUser) { setUser(null); setRole(null); return; }
+    setUser(currentUser);
+    const { data: profile } = await supabase.from("profiles").select("role").eq("id", currentUser.id).maybeSingle();
+    setRole(profile?.role === "guru" || profile?.role === "shishya" ? profile.role : null);
   }, []);
 
   useEffect(() => {
-    // Load session from localStorage on mount
-    const session = getMockSession();
-    setUser(session);
-    setLoading(false);
+    // Keep public pages renderable before a developer configures Supabase.
+    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+      setLoading(false);
+      return;
+    }
+    const supabase = getSupabaseBrowserClient();
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(() => {
+      if (active) queueMicrotask(() => { if (active) void refreshProfile(); });
+    });
+    void refreshProfile().finally(() => { if (active) setLoading(false); });
+    return () => { active = false; subscription.unsubscribe(); };
+  }, [refreshProfile]);
 
-    // Listen for storage changes across tabs
-    const onStorage = (e: StorageEvent) => {
-      if (e.key === "vedguru_mock_session") {
-        setUser(e.newValue ? JSON.parse(e.newValue) : null);
-      }
-    };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        role: user?.role ?? null,
-        loading,
-        refreshProfile,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={{ user, role, loading, refreshProfile }}>{children}</AuthContext.Provider>;
 }
-
-// ---------------------------------------------------------------------------
-// Hook
-// ---------------------------------------------------------------------------
-export function useAuth() {
-  return useContext(AuthContext);
-}
-
-// Re-export signOut so components can import from auth-context
-export { mockSignOut as signOut };
+export function useAuth() { return useContext(AuthContext); }
