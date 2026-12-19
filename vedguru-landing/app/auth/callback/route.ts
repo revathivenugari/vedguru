@@ -14,7 +14,7 @@ export async function GET(request: NextRequest) {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         const { data: profile } = await supabase.from("profiles").select("role,onboarding_complete,is_suspended").eq("id", user.id).maybeSingle();
-        if (profile && !profile.is_suspended && (profile.role === "guru" || profile.role === "shishya")) {
+        if (profile && !profile.is_suspended && (profile.role === "guru" || profile.role === "shishya" || profile.role === "admin")) {
           const destination = profile.onboarding_complete ? "/dashboard/" + profile.role : "/onboarding/" + profile.role;
           return NextResponse.redirect(new URL(safeNext === "/" ? destination : safeNext, origin));
         }
