@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "./supabase-browser";
 
-export type UserRole = "guru" | "shishya";
+export type UserRole = "guru" | "shishya" | "admin";
 type AuthState = { user: User | null; role: UserRole | null; loading: boolean; refreshProfile: () => Promise<void> };
 const AuthContext = createContext<AuthState>({ user: null, role: null, loading: true, refreshProfile: async () => {} });
 
@@ -19,7 +19,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error || !currentUser) { setUser(null); setRole(null); return; }
     setUser(currentUser);
     const { data: profile } = await supabase.from("profiles").select("role").eq("id", currentUser.id).maybeSingle();
-    setRole(profile?.role === "guru" || profile?.role === "shishya" ? profile.role : null);
+    setRole(profile?.role === "guru" || profile?.role === "shishya" || profile?.role === "admin" ? profile.role : null);
   }, []);
 
   useEffect(() => {
